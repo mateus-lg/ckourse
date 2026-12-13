@@ -19,14 +19,16 @@ jobs:
       - name: Configurar Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Baixar ffprobe para Windows
+      - name: Baixar ffprobe e ffmpeg para Windows
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "src-tauri/binaries"
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          Invoke-WebRequest -Uri "https://gyan.dev" -OutFile "ffmpeg.zip"
           Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_temp" -Force
           $ffprobe = Get-ChildItem -Path "ffmpeg_temp" -Filter "ffprobe.exe" -Recurse | Select-Object -First 1
+          $ffmpeg = Get-ChildItem -Path "ffmpeg_temp" -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
           Copy-Item -Path $ffprobe.FullName -Destination "src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe"
+          Copy-Item -Path $ffmpeg.FullName -Destination "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
           Remove-Item -Path "ffmpeg.zip", "ffmpeg_temp" -Recurse -Force
 
       - name: Instalar dependências
