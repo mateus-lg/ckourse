@@ -1,14 +1,14 @@
 name: Build Ckourse Windows
 
 on:
-  workflow_dispatch: # Permite rodar manualmente clicando em um botão
+  workflow_dispatch:
 
 jobs:
   build-tauri:
     runs-on: windows-latest
 
     steps:
-      - name: Baixar código do repositório
+      - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Configurar Node.js
@@ -19,15 +19,21 @@ jobs:
       - name: Configurar Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Instalar dependências do projeto
+      - name: Baixar ffprobe para Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries"
+          Invoke-WebRequest -Uri "https://github.com" -OutFile "ffmpeg.zip"
+          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_temp" -Force
+          $ffprobe = Get-ChildItem -Path "ffmpeg_temp" -Filter "ffprobe.exe" -Recurse | Select-Object -First 1
+          Copy-Item -Path $ffprobe.FullName -Destination "src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe"
+          Remove-Item -Path "ffmpeg.zip", "ffmpeg_temp" -Recurse -Force
+
+      - name: Instalar dependências
         run: npm install
 
-      - name: Compilar aplicativo (Tauri)
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          includeDebug: false
+      - name: Compilar aplicativo
+        run: npm run tauri build
 
       - name: Salvar instalador para download
         uses: actions/upload-artifact@v4
