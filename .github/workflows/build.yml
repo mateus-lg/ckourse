@@ -1,70 +1,36 @@
-name: Build & Release
+name: Build Ckourse Windows
 
 on:
-  push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
-
-permissions:
-  contents: write
+  workflow_dispatch: # Permite rodar manualmente clicando em um botão
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macos-latest
-            args: '--target universal-apple-darwin'
-          - platform: windows-latest
-            args: ''
-
-    runs-on: ${{ matrix.platform }}
+  build-tauri:
+    runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v5
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
 
-      - name: Install Rust stable
+      - name: Configurar Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
-      - name: Install frontend dependencies
+      - name: Instalar dependências do projeto
         run: npm install
 
-      - name: Setup ffmpeg + ffprobe binaries (macOS)
-        if: matrix.platform == 'macos-latest'
-        run: bash scripts/download-ffmpeg.sh --ci
-
-      - name: Setup ffmpeg + ffprobe binaries (Windows)
-        if: matrix.platform == 'windows-latest'
-        run: bash scripts/download-ffmpeg.sh
-        shell: bash
-
-      - name: Build Tauri app
+      - name: Compilar aplicativo (Tauri)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN }}
-          VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'ckourse v__VERSION__'
-          releaseBody: 'See the assets for download links.'
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.args }}
+          includeDebug: false
+
+      - name: Salvar instalador para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ckourse-instalador-windows
+          path: src-tauri/target/release/bundle/**/*
