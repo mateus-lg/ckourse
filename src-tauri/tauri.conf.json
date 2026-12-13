@@ -57,7 +57,7 @@
       "signingIdentity": null,
       "entitlements": null
     },
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "resources": [
       "licenses/"
     ]
